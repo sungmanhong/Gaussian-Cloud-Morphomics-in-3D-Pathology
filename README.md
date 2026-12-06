@@ -10,6 +10,8 @@ Sung man Hong<sup>1</sup>, Sangjeong Ahn<sup>2,\*</sup>
 
 *Submitted to Medical Imaging with Deep Learning (MIDL) 2027 — under review*
 
+> **Scope of this repository.** This repository contains only the project page and the interactive visualisation demos (HTML/CSS/JavaScript and pre-computed demo data for one biopsy block). It does **not** contain the training or inference source code, the trained model weights, or the full experimental pipeline of the paper.
+
 ## 🔗 Project page & live demo
 
 **https://sungmanhong.github.io/Gaussian-Cloud-Morphomics-in-3D-Pathology/**
