@@ -1,0 +1,160 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gaussian Cloud 3D Viewer</title>
+<style>body{margin:0;font-family:system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{--bg:#f7f5f8;--fg:#241c2b;--mut:#6f6579;--line:#ddd5e2;--card:#ffffff;--acc:#8a3fa8;--acc2:#2d8f85;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16121a;--fg:#ece6f0;--mut:#a79db1;--line:#352c3c;--card:#211b27;--acc:#c48ae0;--acc2:#5fc9bc;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16121a;--fg:#ece6f0;--mut:#a79db1;--line:#352c3c;--card:#211b27;--acc:#c48ae0;--acc2:#5fc9bc;color-scheme:dark}
+html,body{height:100%}body{background:var(--bg);color:var(--fg);font-family:"IBM Plex Sans",system-ui,sans-serif;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:18px 32px;padding-inline:16px}
+.back{display:inline-block;font-size:.85rem;color:var(--acc);text-decoration:none;margin-bottom:8px}.back:hover{text-decoration:underline}
+h1{font-size:1.35rem;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mut);font-size:.9rem;margin:0 0 12px;max-width:90ch;line-height:1.5}
+.lay{display:grid;grid-template-columns:1fr 290px;gap:14px}
+@media (max-width:820px){.lay{grid-template-columns:1fr}}
+.view{position:relative;background:#0b0a0e;border-radius:12px;overflow:hidden;border:1px solid var(--line);min-width:0;aspect-ratio:4/3;max-width:100%}
+.view canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;left:10px;bottom:8px;color:#fff;font-size:.78rem;font-family:"IBM Plex Mono",monospace;opacity:.85;pointer-events:none;text-shadow:0 1px 2px #000;max-width:95%}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:.95rem;background:#0b0a0e}
+.legend{position:absolute;right:10px;top:10px;color:#fff;font-size:.75rem;font-family:"IBM Plex Mono",monospace;background:rgba(0,0,0,.45);padding:6px 8px;border-radius:8px;pointer-events:none;line-height:1.5}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:.86rem;display:flex;flex-direction:column;gap:10px;min-width:0}
+.panel h3{margin:0;font-size:.82rem;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.row{display:flex;align-items:center;gap:8px}.row label{flex:0 0 86px;color:var(--mut)}.row input[type=range]{flex:1;min-width:0;accent-color:var(--acc)}
+.row output{flex:0 0 48px;text-align:right;font-family:"IBM Plex Mono",monospace;font-size:.8rem;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:var(--card);color:var(--fg);padding:6px 10px;cursor:pointer;font:inherit;font-size:.82rem}
+.seg button.on{background:var(--acc);color:#fff}
+button.btn{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit;font-size:.82rem}
+.help{color:var(--mut);line-height:1.5;font-size:.8rem}
+.help kbd{font-family:"IBM Plex Mono",monospace;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 12px}
+.stat b{display:block;font-family:"IBM Plex Mono",monospace;font-size:1.1rem}.stat span{font-size:.72rem;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.pick{font-family:"IBM Plex Mono",monospace;font-size:.78rem;line-height:1.5;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:3.2em}
+</style></head><body>
+<div class="wrap">
+<a class="back" href="../../?v=5">&larr; Project page</a>
+<h1>Gaussian Cloud 3D Viewer — c008_F, 300 µm block, final model output</h1>
+<p class="sub">Every nucleus is one anisotropic Gaussian (μ, Σ) estimated by the <b>final 3D HoVer v2 model with PSF-aware fusion (w = 0.8)</b> on a real OTLS biopsy block. Each ellipsoid is the k·σ iso-surface of a Gaussian. Switch between the <b>estimated covariance Σ</b> (physical nuclear shape, with the optical blur removed) and the <b>rendered covariance Σ + αP</b> (what the microscope sees, α = 0.5), colour by compartment, aspect ratio, volume or principal-axis orientation, and cut the block to a thin virtual section. Drag to rotate, scroll to zoom, click a nucleus to read its values.</p>
+<div class="stats" id="stats"></div>
+<div class="lay">
+  <div class="view" id="view"><div class="load" id="load">Loading nuclear Gaussians…</div><div class="legend" id="legend"></div><div class="hud" id="hud"></div></div>
+  <div class="panel">
+    <h3>Covariance</h3>
+    <div class="seg" id="cov"><button data-c="S" class="on">Estimated Σ</button><button data-c="O">Rendered Σ + αP</button></div>
+    <h3>Colour</h3>
+    <div class="seg" id="col"><button data-k="comp" class="on">Compartment</button><button data-k="aspect">Aspect ratio</button><button data-k="vol">Volume</button><button data-k="orient">Orientation</button></div>
+    <h3>Shape</h3>
+    <div class="seg" id="shape"><button data-s="ell" class="on">Ellipsoids</button><button data-s="pts">Centres only</button></div>
+    <div class="row"><label>Iso k·σ</label><input type="range" id="ksig" min="0.6" max="2.5" step="0.05" value="1.5"><output id="o_ksig">1.50</output></div>
+    <div class="row"><label>Opacity</label><input type="range" id="opac" min="0.2" max="1" step="0.05" value="1"><output id="o_opac">1.00</output></div>
+    <h3>Cut planes (µm)</h3>
+    <div class="row"><label>x min</label><input type="range" id="x0" min="0" max="1" step="0.005" value="0"><output id="o_x0"></output></div>
+    <div class="row"><label>x max</label><input type="range" id="x1" min="0" max="1" step="0.005" value="1"><output id="o_x1"></output></div>
+    <div class="row"><label>y min</label><input type="range" id="y0" min="0" max="1" step="0.005" value="0"><output id="o_y0"></output></div>
+    <div class="row"><label>y max</label><input type="range" id="y1" min="0" max="1" step="0.005" value="1"><output id="o_y1"></output></div>
+    <div class="row"><label>z min</label><input type="range" id="z0" min="0" max="1" step="0.005" value="0"><output id="o_z0"></output></div>
+    <div class="row"><label>z max</label><input type="range" id="z1" min="0" max="1" step="0.005" value="1"><output id="o_z1"></output></div>
+    <div class="row"><button class="btn" id="reset">Reset view</button><button class="btn" id="section">Thin section</button><button class="btn" id="spin">Auto-rotate</button></div>
+    <h3>Selected nucleus</h3>
+    <div class="pick" id="pick">Click a nucleus.</div>
+    <p class="help"><kbd>Drag</kbd> rotate · <kbd>Wheel</kbd> zoom · <kbd>Shift+drag</kbd> pan · <kbd>Click</kbd> inspect. Axes: x, z = lateral (z is the long axis of the biopsy), y = tissue thickness. Σ and Σ+αP are in µm²; the PSF P is the blind estimate for this biopsy.</p>
+  </div>
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(async()=>{
+const meta=await (await fetch('data/cloud.json')).json();
+const buf=await (await fetch('data/cloud.bin')).arrayBuffer();const NC=meta.cols.length;const A=new Float32Array(buf);const N=meta.n;
+const st=document.getElementById('stats');
+st.innerHTML=[[N.toLocaleString(),'Nuclear Gaussians'],[meta.stats.aspect_median.toFixed(2),'Median aspect ratio (Σ)'],[meta.stats.volume_median.toFixed(0)+' µm³','Median volume (Σ)'],[meta.psf_fwhm_um.join(' / ')+' µm','Blind PSF FWHM (x / y / z)'],['α = '+meta.alpha,'Rendered covariance Σ + αP'],[meta.model,'Model']].map(([v,k])=>`<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
+// data columns: z,y,x | Szz,Syy,Sxx,Szy,Szx,Syx | Ozz,... | class,aspect,volume
+const col=name=>meta.cols.indexOf(name);
+const iz=col('z'),iy=col('y'),ix=col('x'),icl=col('class'),ias=col('aspect'),ivo=col('volume_um3');
+const size=new THREE.Vector3(meta.size_um[2],meta.size_um[1],meta.size_um[0]);   // three.js (x,y,z) = data (x,y,z)
+// symmetric 3x3 eigen-decomposition (Jacobi); returns {w:[3], V:[9] column-major}
+function eig3(m){let a=[m[0],m[1],m[2],m[3],m[4],m[5],m[6],m[7],m[8]];let v=[1,0,0,0,1,0,0,0,1];
+ for(let it=0;it<30;it++){let p=0,q=1,mx=Math.abs(a[1]);if(Math.abs(a[2])>mx){p=0;q=2;mx=Math.abs(a[2])}if(Math.abs(a[5])>mx){p=1;q=2;mx=Math.abs(a[5])}
+  if(mx<1e-9)break;const app=a[p*3+p],aqq=a[q*3+q],apq=a[p*3+q];const th=0.5*Math.atan2(2*apq,aqq-app);const c=Math.cos(th),s=Math.sin(th);
+  for(let k=0;k<3;k++){const akp=a[k*3+p],akq=a[k*3+q];a[k*3+p]=c*akp-s*akq;a[k*3+q]=s*akp+c*akq}
+  for(let k=0;k<3;k++){const apk=a[p*3+k],aqk=a[q*3+k];a[p*3+k]=c*apk-s*aqk;a[q*3+k]=s*apk+c*aqk}
+  for(let k=0;k<3;k++){const vkp=v[k*3+p],vkq=v[k*3+q];v[k*3+p]=c*vkp-s*vkq;v[k*3+q]=s*vkp+c*vkq}}
+ return {w:[a[0],a[4],a[8]],V:v}}
+// per-nucleus affine (rotation*sqrt(eigen)) for S and O, in three.js xyz order
+function covXYZ(i,pre){const g=n=>A[i*NC+col(pre+n)];const zz=g('zz'),yy=g('yy'),xx=g('xx'),zy=g('zy'),zx=g('zx'),yx=g('yx');
+ return [xx,yx,zx, yx,yy,zy, zx,zy,zz]}   // row-major 3x3 in (x,y,z)
+const basis={S:new Float32Array(N*12),O:new Float32Array(N*12)};   // 9 rotation*sqrt(w) + 3 principal axis
+for(const key of ['S','O']){const B=basis[key];for(let i=0;i<N;i++){const e=eig3(covXYZ(i,key));const w=e.w.map(x=>Math.sqrt(Math.max(x,1e-4)));const V=e.V;
+ // M = V diag(sqrt w): column j scaled
+ for(let r=0;r<3;r++)for(let c=0;c<3;c++)B[i*12+r*3+c]=V[r*3+c]*w[c];
+ let jm=0;for(let j=1;j<3;j++)if(e.w[j]>e.w[jm])jm=j;B[i*12+9]=Math.abs(V[0*3+jm]);B[i*12+10]=Math.abs(V[1*3+jm]);B[i*12+11]=Math.abs(V[2*3+jm])}}
+// scene
+const view=document.getElementById('view');const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b0a0e);const camera=new THREE.PerspectiveCamera(40,4/3,1,6000);
+scene.add(new THREE.HemisphereLight(0xffffff,0x332a3a,0.9));const dl=new THREE.DirectionalLight(0xffffff,0.7);dl.position.set(1,2,1.5);scene.add(dl);
+const geo=new THREE.SphereGeometry(1,14,10);const mat=new THREE.MeshLambertMaterial({transparent:true,opacity:1});
+const mesh=new THREE.InstancedMesh(geo,mat,N);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(mesh);
+const pgeo=new THREE.BufferGeometry();const ppos=new Float32Array(N*3);for(let i=0;i<N;i++){ppos[i*3]=A[i*NC+ix];ppos[i*3+1]=A[i*NC+iy];ppos[i*3+2]=A[i*NC+iz]}
+pgeo.setAttribute('position',new THREE.BufferAttribute(ppos,3));const pcol=new Float32Array(N*3);pgeo.setAttribute('color',new THREE.BufferAttribute(pcol,3));
+const pts=new THREE.Points(pgeo,new THREE.PointsMaterial({size:2.2,vertexColors:true,sizeAttenuation:true}));pts.visible=false;scene.add(pts);
+const boxg=new THREE.BoxGeometry(size.x,size.y,size.z).translate(size.x/2,size.y/2,size.z/2);scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(boxg),new THREE.LineBasicMaterial({color:0x6a6075})));
+const state={cov:'S',color:'comp',shape:'ell',k:1.5,clip0:new THREE.Vector3(0,0,0),clip1:new THREE.Vector3(1,1,1)};
+const compCol=[new THREE.Color(0xf0c04a),new THREE.Color(0xd45d9c),new THREE.Color(0x4fb3a8),new THREE.Color(0x777777)];const compName=meta.classes;
+function viridis(t){t=Math.min(1,Math.max(0,t));const c=[[0.267,0.005,0.329],[0.283,0.141,0.458],[0.254,0.265,0.530],[0.207,0.372,0.553],[0.164,0.471,0.558],[0.128,0.567,0.551],[0.135,0.659,0.518],[0.267,0.749,0.441],[0.478,0.821,0.318],[0.741,0.873,0.150],[0.993,0.906,0.144]];const x=t*10,i=Math.min(9,Math.floor(x)),f=x-i;return new THREE.Color(c[i][0]+(c[i+1][0]-c[i][0])*f,c[i][1]+(c[i+1][1]-c[i][1])*f,c[i][2]+(c[i+1][2]-c[i][2])*f)}
+const tmpM=new THREE.Matrix4(),tmpC=new THREE.Color();
+function colorOf(i){const b=basis[state.cov];
+ if(state.color==='comp')return compCol[A[i*NC+icl]]||compCol[3];
+ if(state.color==='aspect')return viridis((A[i*NC+ias]-1)/1.5);
+ if(state.color==='vol')return viridis((A[i*NC+ivo]-100)/700);
+ return tmpC.setRGB(b[i*12+9],b[i*12+10],b[i*12+11])}
+function rebuild(){const b=basis[state.cov];const k=state.k;const lo=state.clip0,hi=state.clip1;let shown=0;
+ for(let i=0;i<N;i++){const x=A[i*NC+ix],y=A[i*NC+iy],z=A[i*NC+iz];const u=x/size.x,v=y/size.y,w=z/size.z;const on=u>=lo.x&&u<=hi.x&&v>=lo.y&&v<=hi.y&&w>=lo.z&&w<=hi.z;
+  if(on){shown++;const o=i*12;tmpM.set(b[o]*k,b[o+1]*k,b[o+2]*k,x, b[o+3]*k,b[o+4]*k,b[o+5]*k,y, b[o+6]*k,b[o+7]*k,b[o+8]*k,z, 0,0,0,1)}else tmpM.makeScale(0,0,0);
+  mesh.setMatrixAt(i,tmpM);const c=colorOf(i);mesh.setColorAt(i,c);pcol[i*3]=c.r;pcol[i*3+1]=c.g;pcol[i*3+2]=c.b;if(!on){ppos[i*3+1]=-1e5}else ppos[i*3+1]=y}
+ mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;pgeo.attributes.color.needsUpdate=true;pgeo.attributes.position.needsUpdate=true;
+ document.getElementById('hud').dataset.shown=shown;legend()}
+function legend(){const L=document.getElementById('legend');
+ if(state.color==='comp')L.innerHTML=compName.map((n,i)=>`<i style="background:#${compCol[i].getHexString()}"></i>${n} (${meta.stats.by_class[n].toLocaleString()})`).join('<br>');
+ else if(state.color==='aspect')L.innerHTML='aspect √(λ₃/λ₁)<br><i style="background:#440154"></i>1.0 → <i style="background:#fde725"></i>2.5+';
+ else if(state.color==='vol')L.innerHTML='volume (µm³)<br><i style="background:#440154"></i>100 → <i style="background:#fde725"></i>800+';
+ else L.innerHTML='principal axis |v| as RGB<br>R = x · G = y (thickness) · B = z (long axis)'}
+mesh.setColorAt(0,new THREE.Color());rebuild();
+// orbit controls
+const ctr=new THREE.Vector3(size.x/2,size.y/2,size.z/2);let theta=0.9,phi=1.15,dist=size.length()*1.0,target=ctr.clone(),spin=false;
+function resetView(){theta=0.9;phi=1.15;dist=size.length()*1.0;target.copy(ctr)}
+const UP=new THREE.Vector3(0,1,0);camera.up.copy(UP);   // standing block: tissue thickness (y) is vertical
+function camPos(){return new THREE.Vector3(Math.sin(phi)*Math.cos(theta),Math.cos(phi),Math.sin(phi)*Math.sin(theta)).multiplyScalar(dist).add(target)}
+let drag=null,moved=0;const el=renderer.domElement;
+el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,shift:e.shiftKey};moved=0;el.setPointerCapture(e.pointerId)});
+el.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+ if(drag.shift||e.buttons===2){const c=camPos(),r=new THREE.Vector3().subVectors(target,c).normalize(),u=UP,s=new THREE.Vector3().crossVectors(r,u).normalize(),up=new THREE.Vector3().crossVectors(s,r);target.addScaledVector(s,-dx*dist*0.0015).addScaledVector(up,dy*dist*0.0015)}
+ else{theta+=dx*0.008;phi=Math.min(3.0,Math.max(0.15,phi-dy*0.008))}});
+el.addEventListener('pointerup',e=>{if(drag&&moved<4)pick(e);drag=null});el.addEventListener('contextmenu',e=>e.preventDefault());
+el.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(5,Math.min(4000,dist*Math.exp(e.deltaY*0.0012)))},{passive:false});
+const ray=new THREE.Raycaster();
+function pick(e){const r=el.getBoundingClientRect();const m=new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(m,camera);
+ const hit=ray.intersectObject(mesh,false)[0];const P=document.getElementById('pick');if(!hit||hit.instanceId===undefined){P.textContent='No nucleus under the cursor.';return}
+ const i=hit.instanceId;const g=n=>A[i*NC+col(n)].toFixed(2);const S=['zz','yy','xx','zy','zx','yx'];
+ P.innerHTML=`#${i} · ${compName[A[i*NC+icl]]}<br>μ = (${A[i*NC+ix].toFixed(1)}, ${A[i*NC+iy].toFixed(1)}, ${A[i*NC+iz].toFixed(1)}) µm<br>aspect ${A[i*NC+ias].toFixed(2)} · volume ${A[i*NC+ivo].toFixed(0)} µm³<br>Σ diag (z,y,x) = ${g('Szz')}, ${g('Syy')}, ${g('Sxx')}<br>Σ+αP diag = ${g('Ozz')}, ${g('Oyy')}, ${g('Oxx')}`}
+document.getElementById('reset').onclick=resetView;document.getElementById('spin').onclick=()=>spin=!spin;
+document.getElementById('section').onclick=()=>{const y=document.getElementById('y0'),Y=document.getElementById('y1');const c=0.5*(parseFloat(y.value)+parseFloat(Y.value));const h=4/size.y;y.value=(c-h).toFixed(3);Y.value=(c+h).toFixed(3);y.dispatchEvent(new Event('input'));Y.dispatchEvent(new Event('input'))};
+const bind=(id,u,fmt)=>{const r=document.getElementById(id),o=document.getElementById('o_'+id);const f=()=>{u(parseFloat(r.value));o.textContent=fmt(parseFloat(r.value));rebuild()};r.oninput=f;o.textContent=fmt(parseFloat(r.value))};
+bind('ksig',v=>state.k=v,v=>v.toFixed(2));
+document.getElementById('opac').oninput=e=>{mat.opacity=parseFloat(e.target.value);document.getElementById('o_opac').textContent=mat.opacity.toFixed(2)};
+for(const a of ['x','y','z']){bind(a+'0',v=>state.clip0[a]=Math.min(v,state.clip1[a]-0.005),v=>(v*size[a]).toFixed(0));bind(a+'1',v=>state.clip1[a]=Math.max(v,state.clip0[a]+0.005),v=>(v*size[a]).toFixed(0))}
+const seg=(id,attr,fn)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.remove('on'));b.classList.add('on');fn(b.dataset[attr])});
+seg('cov','c',v=>{state.cov=v;rebuild()});seg('col','k',v=>{state.color=v;rebuild()});
+seg('shape','s',v=>{state.shape=v;mesh.visible=v==='ell';pts.visible=v==='pts'});
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+const hud=document.getElementById('hud');
+function frame(){if(spin)theta+=0.004;const c=camPos();camera.position.copy(c);camera.lookAt(target);camera.near=Math.max(0.5,dist*0.02);camera.far=dist+size.length()*2;camera.updateProjectionMatrix();
+ hud.textContent=`${state.cov==='S'?'estimated Σ':'rendered Σ+αP'} · ${hud.dataset.shown} / ${N.toLocaleString()} nuclei shown · k = ${state.k.toFixed(2)} σ · camera distance ${dist.toFixed(0)} µm`;
+ renderer.render(scene,camera);requestAnimationFrame(frame)}
+document.getElementById('load').hidden=true;frame();
+})().catch(e=>{document.getElementById('load').textContent='Failed to load: '+e});
+</script>
+</body></html>

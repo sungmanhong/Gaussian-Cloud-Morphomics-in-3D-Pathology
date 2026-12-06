@@ -1,0 +1,148 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gaussian Scene Volume Explorer</title>
+<style>body{margin:0;font-family:system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{--bg:#f7f5f8;--fg:#241c2b;--mut:#6f6579;--line:#ddd5e2;--card:#ffffff;--acc:#8a3fa8;--acc2:#2d8f85;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16121a;--fg:#ece6f0;--mut:#a79db1;--line:#352c3c;--card:#211b27;--acc:#c48ae0;--acc2:#5fc9bc;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16121a;--fg:#ece6f0;--mut:#a79db1;--line:#352c3c;--card:#211b27;--acc:#c48ae0;--acc2:#5fc9bc;color-scheme:dark}
+html,body{height:100%}body{background:var(--bg);color:var(--fg);font-family:"IBM Plex Sans",system-ui,sans-serif;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:18px 32px;padding-inline:16px}
+.back{display:inline-block;font-size:.85rem;color:var(--acc);text-decoration:none;margin-bottom:8px}
+.back:hover{text-decoration:underline}
+h1{font-size:1.35rem;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mut);font-size:.9rem;margin:0 0 12px;max-width:80ch;line-height:1.5}
+.lay{display:grid;grid-template-columns:1fr 280px;gap:14px}
+@media (max-width:820px){.lay{grid-template-columns:1fr}}
+.view{position:relative;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--line);min-width:0;aspect-ratio:4/3;max-width:100%}
+.view canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;left:10px;bottom:8px;color:#fff;font-size:.78rem;font-family:"IBM Plex Mono",monospace;opacity:.8;pointer-events:none;text-shadow:0 1px 2px #000}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:.95rem;background:#000}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:.86rem;display:flex;flex-direction:column;gap:10px;min-width:0}
+.panel h3{margin:0;font-size:.82rem;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.row{display:flex;align-items:center;gap:8px}.row label{flex:0 0 86px;color:var(--mut)}.row input[type=range]{flex:1;min-width:0;accent-color:var(--acc)}
+.row output{flex:0 0 44px;text-align:right;font-family:"IBM Plex Mono",monospace;font-size:.8rem;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:var(--card);color:var(--fg);padding:6px 10px;cursor:pointer;font:inherit;font-size:.82rem}
+.seg button.on{background:var(--acc);color:#fff}
+button.btn{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit;font-size:.82rem}
+.help{color:var(--mut);line-height:1.5;font-size:.8rem}
+.help kbd{font-family:"IBM Plex Mono",monospace;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 12px}
+.stat b{display:block;font-family:"IBM Plex Mono",monospace;font-size:1.1rem}.stat span{font-size:.72rem;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+</style></head><body>
+<div class="wrap">
+<a class="back" href="../../?v=5">&larr; Project page</a>
+<h1>Gaussian Scene Volume Explorer — c008_F, 300 µm block</h1>
+<p class="sub">Ray-marched rendering of the <b>two-channel (nuclear + eosin) volume</b> reconstructed with two Gaussian layers (one nucleus = one Gaussian, plus scene Gaussians). The block opens as a solid block whose faces show the tissue (rays integrate the first 12 µm of tissue they meet, like a surface rendering); choose <b>Transparent volume</b> or <b>Virtual section</b> for other views, drag to rotate, scroll to zoom all the way inside, and open the interior with the cut-plane sliders. Once the camera is inside the block, rays start from the camera position, so you can look around from within the tissue.</p>
+<div class="stats" id="stats"></div>
+<div class="lay">
+  <div class="view" id="view"><div class="load" id="load">Loading volume…</div><div class="hud" id="hud"></div></div>
+  <div class="panel">
+    <h3>Data</h3>
+    <div class="seg" id="src"><button data-s="two" class="on">Two-layer Gaussians</button><button data-s="orig">Original volume</button></div>
+    <h3>Rendering</h3>
+    <div class="seg" id="mode"><button data-m="he" class="on">Virtual H&amp;E (absorption)</button><button data-m="fl">Fluorescence (emission)</button></div>
+    <div class="row"><label>Surface depth</label><input type="range" id="depth" min="4" max="650" step="1" value="12"><output id="o_depth">12 µm</output></div>
+    <div class="row"><label>Density</label><input type="range" id="dens" min="0.05" max="4" step="0.05" value="0.35"><output id="o_dens">0.35</output></div>
+    <div class="row"><label>Nuclear weight</label><input type="range" id="nucw" min="0" max="3" step="0.05" value="1"><output id="o_nucw">1.00</output></div>
+    <div class="row"><label>Eosin</label><input type="range" id="eosw" min="0" max="3" step="0.05" value="1"><output id="o_eosw">1.00</output></div>
+    <h3>Cut planes (µm)</h3>
+    <div class="row"><label>x min</label><input type="range" id="x0" min="0" max="1" step="0.005" value="0"><output id="o_x0"></output></div>
+    <div class="row"><label>x max</label><input type="range" id="x1" min="0" max="1" step="0.005" value="1"><output id="o_x1"></output></div>
+    <div class="row"><label>y min</label><input type="range" id="y0" min="0" max="1" step="0.005" value="0"><output id="o_y0"></output></div>
+    <div class="row"><label>y max</label><input type="range" id="y1" min="0" max="1" step="0.005" value="0.935"><output id="o_y1"></output></div>
+    <div class="row"><label>z min</label><input type="range" id="z0" min="0" max="1" step="0.005" value="0"><output id="o_z0"></output></div>
+    <div class="row"><label>z max</label><input type="range" id="z1" min="0" max="1" step="0.005" value="1"><output id="o_z1"></output></div>
+    <h3>Presets</h3>
+    <div class="row"><button class="btn" id="p_solid">Solid block</button><button class="btn" id="p_sec">Virtual section</button></div>
+    <div class="row"><button class="btn" id="p_full">Transparent volume</button><button class="btn" id="inside">Go inside</button></div>
+    <div class="row"><button class="btn" id="reset">Reset view</button><button class="btn" id="spin">Auto-rotate: on</button></div>
+    <p class="help"><kbd>Drag</kbd> rotate · <kbd>Wheel</kbd> zoom / enter · <kbd>Shift+drag</kbd> pan · <kbd>W A S D</kbd> <kbd>Q E</kbd> walk (inside the block) · narrowing the cut planes gives a thin virtual section · <kbd>Surface depth</kbd> limits how deep each ray integrates after it first meets tissue (12 µm = surface look, full = volume).</p>
+  </div>
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(async()=>{
+const info=await (await fetch('vol.json')).json();
+const st=document.getElementById('stats'),p=info.psnr;
+st.innerHTML=[['Paper · final model, nuclear Gaussians + predicted background, per tile','29–31 dB'],['Demo scene · nuclear channel, two layers',p.nuc_two.toFixed(1)+' dB'],['Demo scene · eosin channel, scene layer',p.eos_two.toFixed(1)+' dB'],['Nuclear Gaussians',p.n_nuc.toLocaleString()],['Scene Gaussians',p.M.toLocaleString()],['Volume resolution',info.vox_um.toFixed(2)+' µm/voxel']].map(([k,v])=>`<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
+async function loadAtlas(key){const d=info[key];const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=key+'.png'});
+ const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+ const px=g.getImageData(0,0,im.width,im.height).data;const out=new Uint8Array(d.nx*d.ny*d.nz);
+ for(let k=0;k<d.nz;k++){const r=Math.floor(k/d.cols),c=k%d.cols;for(let y=0;y<d.ny;y++){const srow=((r*d.ny+y)*im.width+c*d.nx)*4,drow=(k*d.ny+y)*d.nx;for(let x=0;x<d.nx;x++)out[drow+x]=px[srow+x*4]}}
+ const t=new THREE.DataTexture3D(out,d.nx,d.ny,d.nz);t.format=THREE.RedFormat;t.type=THREE.UnsignedByteType;t.minFilter=t.magFilter=THREE.LinearFilter;t.unpackAlignment=1;t.needsUpdate=true;return t}
+const tex={};for(const k of ['two_N','two_E'])tex[k]=await loadAtlas(k);
+const d=info.two_N,vox=info.vox_um,size=new THREE.Vector3(d.nx*vox,d.ny*vox,d.nz*vox);   // texture x = image x, y = image y (tissue thickness), z = long axis of the biopsy
+['o_x0','o_x1','o_y0','o_y1','o_z0','o_z1'].forEach(id=>{});
+const view=document.getElementById('view');const renderer=new THREE.WebGLRenderer({antialias:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.appendChild(renderer.domElement);
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(45,4/3,1,5000);
+const uni={uN:{value:tex.two_N},uE:{value:tex.two_E},uSize:{value:size},uCam:{value:new THREE.Vector3()},uDens:{value:0.35},uDepth:{value:12.0},uThr:{value:0.15},uNw:{value:1},uEw:{value:1},uMode:{value:0},uClip0:{value:new THREE.Vector3(0,0,0)},uClip1:{value:new THREE.Vector3(1,1,1)},uStep:{value:vox*0.9}};
+const mat=new THREE.ShaderMaterial({uniforms:uni,glslVersion:THREE.GLSL3,side:THREE.BackSide,transparent:false,depthWrite:false,
+vertexShader:`out vec3 vPos;void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+fragmentShader:`precision highp float;precision highp sampler3D;in vec3 vPos;out vec4 frag;
+uniform sampler3D uN,uE;uniform vec3 uSize,uCam,uClip0,uClip1;uniform float uDens,uNw,uEw,uStep,uDepth,uThr;uniform int uMode;
+const vec3 kH=vec3(0.65,0.70,0.29)*2.2;const vec3 kE=vec3(0.07,1.00,0.27)*1.2;
+void main(){
+ vec3 ro=uCam;vec3 rd=normalize(vPos-uCam);
+ vec3 lo=uClip0*uSize,hi=uClip1*uSize;   // clipped box
+ vec3 inv=1.0/rd;vec3 t0=(lo-ro)*inv,t1=(hi-ro)*inv;vec3 tmin=min(t0,t1),tmax=max(t0,t1);
+ float ta=max(max(tmin.x,tmin.y),tmin.z),tb=min(min(tmax.x,tmax.y),tmax.z);
+ ta=max(ta,0.0); if(tb<=ta){ if(uMode==0) frag=vec4(1.0); else frag=vec4(0.0,0.0,0.0,1.0); return; }
+ float len=tb-ta;int n=int(clamp(len/uStep,1.0,900.0));float dt=len/float(n);
+ vec3 T=vec3(1.0);vec3 em=vec3(0.0);float t=ta+0.5*dt;float tEnd=tb;bool hit=false;
+ for(int i=0;i<900;i++){ if(i>=n||t>tEnd)break; vec3 p=ro+rd*t; vec3 uv=p/uSize;
+  float nv0=texture(uN,uv).r, ev0=texture(uE,uv).r;
+  if(!hit){ if(nv0+ev0>uThr){hit=true;tEnd=min(tb,t+uDepth);} else {t+=dt;continue;} }   // surface depth counts from the first tissue voxel, so every face and every cut shows tissue
+  float nv=nv0*uNw, ev=ev0*uEw;
+  if(uMode==0){ T*=exp(-(nv*kH+ev*kE)*uDens*dt/4.0); if(max(max(T.r,T.g),T.b)<0.01)break; }
+  else { vec3 c=nv*vec3(0.35,0.75,1.0)+ev*vec3(1.0,0.35,0.65); float a=clamp((nv*1.2+ev*0.5)*uDens*dt/6.0,0.0,1.0); em+=T*c*a; T*=(1.0-a); if(T.r<0.01)break; }
+  t+=dt; }
+ if(uMode==0) frag=vec4(T,1.0); else frag=vec4(em,1.0);
+}`});
+const box=new THREE.Mesh(new THREE.BoxGeometry(size.x,size.y,size.z).translate(size.x/2,size.y/2,size.z/2),mat);scene.add(box);
+const edges=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1).translate(0.5,0.5,0.5)),new THREE.LineBasicMaterial({color:0x888888}));scene.add(edges);
+function updateEdges(){const lo=uni.uClip0.value,hi=uni.uClip1.value;edges.scale.set((hi.x-lo.x)*size.x,(hi.y-lo.y)*size.y,(hi.z-lo.z)*size.z);edges.position.set(lo.x*size.x,lo.y*size.y,lo.z*size.z)}
+// simple orbit + walk controls
+const ctr=size.clone().multiplyScalar(0.5);let theta=0.9,phi=1.15,dist=size.length()*1.1,target=ctr.clone(),spin=true;
+function resetView(){theta=0.9;phi=1.15;dist=size.length()*1.1;target.copy(ctr)}
+const UP=new THREE.Vector3(0,1,0);camera.up.copy(UP);   // standing block: tissue thickness (y) is vertical
+function camPos(){return new THREE.Vector3(Math.sin(phi)*Math.cos(theta),Math.cos(phi),Math.sin(phi)*Math.sin(theta)).multiplyScalar(dist).add(target)}
+let drag=null;const el=renderer.domElement;
+el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,shift:e.shiftKey};el.setPointerCapture(e.pointerId)});
+el.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+ if(drag.shift||e.buttons===2){const c=camPos(),r=new THREE.Vector3().subVectors(target,c).normalize(),u=UP,s=new THREE.Vector3().crossVectors(r,u).normalize(),up=new THREE.Vector3().crossVectors(s,r);target.addScaledVector(s,-dx*dist*0.0015).addScaledVector(up,dy*dist*0.0015)}
+ else{theta+=dx*0.008;phi=Math.min(3.0,Math.max(0.15,phi-dy*0.008))}});
+el.addEventListener('pointerup',()=>drag=null);el.addEventListener('contextmenu',e=>e.preventDefault());
+el.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(2,dist*Math.exp(e.deltaY*0.0012))},{passive:false});
+const keys={};addEventListener('keydown',e=>{if(['w','a','s','d','q','e'].includes(e.key.toLowerCase())){keys[e.key.toLowerCase()]=true;e.preventDefault()}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function walk(){const v=vox*1.2;const c=camPos(),f=new THREE.Vector3().subVectors(target,c).normalize(),s=new THREE.Vector3().crossVectors(f,UP).normalize();const m=new THREE.Vector3();
+ if(keys.w)m.addScaledVector(f,v);if(keys.s)m.addScaledVector(f,-v);if(keys.d)m.addScaledVector(s,v);if(keys.a)m.addScaledVector(s,-v);if(keys.e)m.addScaledVector(UP,v);if(keys.q)m.addScaledVector(UP,-v);target.add(m)}
+document.getElementById('reset').onclick=resetView;
+document.getElementById('inside').onclick=()=>{setR('depth',650);setR('dens',0.5);target.copy(ctr);dist=size.x*0.12;phi=1.4};
+const spinBtn=document.getElementById('spin');spinBtn.onclick=()=>{spin=!spin;spinBtn.textContent='Auto-rotate: '+(spin?'on':'off')};
+const setR=(id,v)=>{const r=document.getElementById(id);r.value=v;r.dispatchEvent(new Event('input'))};
+const cutsFull=()=>{setR('x0',0);setR('x1',1);setR('z0',0);setR('z1',1);setR('y0',0);setR('y1',0.935)};   // y above 0.935 (611 µm) holds no tissue
+document.getElementById('p_solid').onclick=()=>{cutsFull();setR('depth',12);setR('dens',0.35);resetView()};
+document.getElementById('p_sec').onclick=()=>{setR('x0',0);setR('x1',1);setR('z0',0);setR('z1',1);setR('y0',0.285);setR('y1',0.3);setR('depth',650);setR('dens',1);resetView()};
+document.getElementById('p_full').onclick=()=>{cutsFull();setR('depth',650);setR('dens',0.25);resetView()};
+const bind=(id,u,fmt)=>{const r=document.getElementById(id),o=document.getElementById('o_'+id);const f=()=>{u(parseFloat(r.value));o.textContent=fmt(parseFloat(r.value))};r.oninput=f;f()};
+bind('dens',v=>uni.uDens.value=v,v=>v.toFixed(2));bind('depth',v=>uni.uDepth.value=v,v=>v>=650?'full':v.toFixed(0)+' µm');bind('nucw',v=>uni.uNw.value=v,v=>v.toFixed(2));bind('eosw',v=>uni.uEw.value=v,v=>v.toFixed(2));
+const ax={x:'x',y:'y',z:'z'};for(const a of ['x','y','z']){bind(a+'0',v=>{uni.uClip0.value[a]=Math.min(v,uni.uClip1.value[a]-0.005);updateEdges()},v=>(v*size[a]).toFixed(0));bind(a+'1',v=>{uni.uClip1.value[a]=Math.max(v,uni.uClip0.value[a]+0.005);updateEdges()},v=>(v*size[a]).toFixed(0))}
+updateEdges();
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#mode button').forEach(x=>x.classList.remove('on'));b.classList.add('on');uni.uMode.value=b.dataset.m==='he'?0:1});
+document.querySelectorAll('#src button').forEach(b=>b.onclick=async()=>{document.querySelectorAll('#src button').forEach(x=>x.classList.remove('on'));b.classList.add('on');const s=b.dataset.s;
+ if(!tex[s+'_N']){document.getElementById('load').hidden=false;document.getElementById('load').textContent='Loading original volume…';tex[s+'_N']=await loadAtlas(s+'_N');tex[s+'_E']=await loadAtlas(s+'_E');document.getElementById('load').hidden=true}
+ uni.uN.value=tex[s+'_N'];uni.uE.value=tex[s+'_E']});
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+const hud=document.getElementById('hud');
+function frame(){if(spin)theta+=0.004;walk();const c=camPos();camera.position.copy(c);camera.lookAt(target);camera.near=Math.max(0.5,dist*0.02);camera.far=dist+size.length()*2;camera.updateProjectionMatrix();uni.uCam.value.copy(c);
+ const inside=c.x>0&&c.x<size.x&&c.y>0&&c.y<size.y&&c.z>0&&c.z<size.z;hud.textContent=`Camera (${c.x.toFixed(0)}, ${c.y.toFixed(0)}, ${c.z.toFixed(0)}) µm · distance ${dist.toFixed(0)} µm ${inside?'· inside block':''}`;
+ renderer.render(scene,camera);requestAnimationFrame(frame)}
+document.getElementById('load').hidden=true;frame();
+})().catch(e=>{document.getElementById('load').textContent='Failed to load: '+e});
+</script>
+</body></html>

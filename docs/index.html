@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gaussian Cloud Morphomics</title>
+<meta name="description" content="Gaussian Cloud Morphomics: physics-aware nuclear shape recovery for nondestructive 3D histopathology (MIDL 2027). Project page with interactive demos.">
+<style>
+:root{
+  --bg:#fbfaf8;--card:#ffffff;--fg:#1f1b22;--mut:#6b6472;--line:#e3dde6;
+  --acc:#8a3fa8;--acc-soft:#f4eef8;--acc2:#2d8f85;--acc2-soft:#e6f4f2;--warn-soft:#fff7e8;--warn:#b8731a;
+  --serif:Georgia,"Source Serif 4","Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--serif);line-height:1.6}
+a{color:var(--acc)}
+.wrap{max-width:980px;margin:0 auto;padding:36px 16px 72px}
+header{text-align:center;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.venue{display:inline-block;background:var(--acc-soft);color:var(--acc);border-radius:999px;padding:3px 12px;font:600 .8rem var(--sans);letter-spacing:.02em;margin-bottom:14px}
+h1{font-size:2rem;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+h1 small{display:block;font-size:1.15rem;font-weight:400;color:var(--mut);margin-top:6px}
+.authors{font-family:var(--sans);font-size:1.05rem;margin:14px 0 4px}
+.authors sup{font-size:.7em;color:var(--acc)}
+.affil{font-family:var(--sans);font-size:.9rem;color:var(--mut);margin:0}
+.btns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:20px 0 4px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:999px;border:1.5px solid var(--acc);color:var(--acc);text-decoration:none;font:600 .92rem var(--sans);background:#fff;transition:background .15s,color .15s}
+.btn:hover{background:var(--acc);color:#fff}
+.btn.primary{background:var(--acc);color:#fff}
+.btn.primary:hover{background:#6f2f88;border-color:#6f2f88}
+.btn svg{width:16px;height:16px;fill:currentColor}
+nav.toc{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;font:500 .85rem var(--sans);margin:18px 0 0}
+nav.toc a{color:var(--mut);text-decoration:none}
+nav.toc a:hover{color:var(--acc)}
+h2{font:600 1.3rem var(--sans);border-top:2px solid var(--acc);padding-top:10px;margin:44px 0 12px}
+h3{font:600 1.05rem var(--sans);margin:22px 0 8px}
+p{max-width:76ch}
+.tagline{font-size:1.2rem;line-height:1.45;color:var(--acc);font-style:italic;margin:0 0 14px;max-width:none}
+.abstract p{text-align:justify;hyphens:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:16px 0}
+.card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--card);text-decoration:none;color:inherit;overflow:hidden;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(60,30,80,.10)}
+.card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-bottom:1px solid var(--line);background:#111}
+.card .body{padding:12px 14px 14px}
+.card b{display:block;color:var(--acc);font:600 1rem var(--sans);margin-bottom:4px}
+.card span{display:block;font:.86rem var(--sans);color:var(--mut);line-height:1.45}
+.card .go{margin-top:8px;font:600 .82rem var(--sans);color:var(--acc2)}
+figure{margin:18px 0}
+figure img{display:block;width:100%;max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+figcaption{font:.86rem var(--sans);color:var(--mut);line-height:1.5;margin-top:8px}
+figcaption b{color:var(--fg)}
+.tablewrap{overflow-x:auto;margin:10px 0 6px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font:.85rem var(--sans);min-width:620px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{background:var(--acc-soft);font-weight:600}
+td:first-child,th:first-child{text-align:left;white-space:normal}
+tr:last-child td{border-bottom:0}
+tr.ours td{font-weight:600;color:var(--acc);background:#fcf8fe}
+tr.sep td{border-top:2px solid var(--line)}
+.tabnote{font:.82rem var(--sans);color:var(--mut);line-height:1.5;max-width:none;margin:6px 0 0}
+.note{background:var(--warn-soft);border-left:4px solid var(--warn);border-radius:0 10px 10px 0;padding:12px 16px;margin:16px 0;font-family:var(--sans);font-size:.92rem}
+.note h3{margin:0 0 6px;color:var(--warn)}
+.note ul{margin:6px 0 0;padding-left:20px}
+.note li{margin:3px 0}
+pre{background:#f3f0f5;border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;font:.8rem var(--mono);line-height:1.5}
+code{font-family:var(--mono);font-size:.9em;background:#f3f0f5;padding:1px 4px;border-radius:4px}
+pre code{background:none;padding:0}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.kv div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kv b{display:block;font:600 1.3rem var(--mono);color:var(--acc)}
+.kv span{font:.78rem var(--sans);color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);font:.82rem var(--sans);color:var(--mut)}
+@media (max-width:600px){h1{font-size:1.5rem}h1 small{font-size:1rem}.wrap{padding-top:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="venue">Submitted to MIDL 2027 · under review</span>
+  <h1>Gaussian Cloud Morphomics<small>Physics-Aware Nuclear Shape Recovery for Nondestructive 3D Histopathology</small></h1>
+  <p class="authors">Sung man Hong<sup>1</sup> &nbsp;·&nbsp; Sangjeong Ahn<sup>2,*</sup></p>
+  <p class="affil"><sup>1</sup> Department of Biomedical Informatics, Korea University College of Medicine, Seoul, Republic of Korea<br>
+  <sup>2</sup> Department of Pathology, Korea University Anam Hospital, Seoul, Republic of Korea &nbsp;·&nbsp; <sup>*</sup> Corresponding author</p>
+  <div class="btns">
+    <a class="btn" href="#paper-link" id="paper-btn"><svg viewBox="0 0 24 24"><path d="M6 2h8l6 6v14H6zM13 3.5V9h5.5zM8 12h8v1.5H8zm0 3h8v1.5H8zm0 3h5v1.5H8z"/></svg>Paper</a>
+    <a class="btn" href="https://github.com/sungmanhong/Gaussian-Cloud-Morphomics-in-3D-Pathology"><svg viewBox="0 0 24 24"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>GitHub</a>
+    <a class="btn primary" href="#demo"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Interactive Demo</a>
+  </div>
+  <nav class="toc">
+    <a href="#overview">Overview</a><a href="#demo">Demo</a><a href="#method">Method</a><a href="#results">Results</a><a href="#numbers">What the numbers mean</a><a href="#dataset">Dataset &amp; Citation</a>
+  </nav>
+</header>
+
+<section id="overview">
+<h2>Overview</h2>
+<p class="tagline">One Gaussian per nucleus for compact, physics-aware and interpretable 3D histopathology.</p>
+<div class="kv">
+  <div><b>10</b><span>scalars per nucleus</span></div>
+  <div><b>0.94 / 0.90</b><span>Detection F1, narrower / broader PSF</span></div>
+  <div><b>3.4 %</b><span>aspect-ratio error</span></div>
+  <div><b>1.3 s</b><span>per 64×192×192 tile</span></div>
+  <div><b>23 MB</b><span>Gaussian cloud per biopsy</span></div>
+  <div><b>0.86</b><span>recurrence AUC (points + shape)</span></div>
+</div>
+<div class="abstract">
+<h3>Abstract</h3>
+<p>Conventional histopathology relies on a few thin tissue sections that capture only a small fraction of a biopsy, limiting the characterization of nuclear morphology, an established source of prognostic information. Nondestructive 3D pathology enables imaging of entire biopsies. However, point-based representations capture nuclear positions but discard shape information. Segmentation-based measurements preserve shape information but may retain direction-dependent optical blur caused by the point spread function (PSF) of light-sheet microscopy. Recovering intrinsic nuclear morphology is further challenged by the lack of 3D shape ground truth.</p>
+<p>We introduce <em>Gaussian Cloud Morphomics</em>, a physics-aware framework that represents each nucleus as an anisotropic 3D Gaussian (μ, Σ, a), encoding its location, estimated intrinsic morphology, and intensity. A multi-head 3D HoVer-inspired network generates prediction maps in a single forward pass, from which individual nuclear Gaussian parameters are extracted. The framework requires no manual nuclear annotations. We generate synthetic biopsies with mask-derived reference geometries and controlled optical blur using specimen-specific PSF estimates. Training combines synthetic supervision, image reconstruction and self-training on real images.</p>
+<p>On synthetic biopsies derived from six specimens excluded from training, our method achieves an F1 score of 0.94, an aspect-ratio error of 3.4 %, and an orientation error of 2.5° under estimated PSF widths of up to 5.1 µm, outperforming Cellpose 3D, StarDist-3D, deconvolution followed by Cellpose, and Cellpose fine-tuned on the same training data. For specimens with stronger optical blur (nominal PSF width 6.8–6.9 µm), our method maintains an F1 score of 0.90, compared with 0.49–0.70 for segmentation-based baselines, while requiring 1.3 seconds per tile and an estimated storage of 23 MB per biopsy.</p>
+<p>On 118 prostate biopsies from 50 patients, 3D nuclear features improve recurrence prediction over the same features computed on 2D sections (AUC: 0.84 vs. 0.76), with the addition of Gaussian shape features further increasing the AUC to 0.86. Gaussian shape features alone outperform position-only features in discriminating high-grade Gleason patterns (AUC: 0.75 vs. 0.40; 109 graded biopsies). These results suggest that PSF-aware Gaussian representations provide a compact and biologically interpretable representation of 3D nuclear morphology, with potential clinical utility.</p>
+</div>
+</section>
+
+<section id="demo">
+<h2>Interactive Demo</h2>
+<p>All demos are static pages that run in the browser (no server, no installation). They show the same 300 µm block of biopsy c008_F from the public TCIA <em>PCa_Bx_3Dpathology</em> dataset; see <a href="#numbers">What the numbers mean</a> for how the PSNR values shown in the viewers relate to those in the paper.</p>
+<div class="cards">
+  <a class="card" href="demo/cloud3d/?v=5">
+    <img src="demo/cloud3d/thumb.png" alt="Nuclear Gaussian cloud of the block rendered as ellipsoids">
+    <div class="body"><b>Gaussian cloud 3D viewer (final model output)</b>
+    <span>All 24,557 nuclear Gaussians of the block estimated by the final model, rendered as 3D ellipsoids. Switch between the estimated covariance Σ and the rendered covariance Σ&nbsp;+&nbsp;αP, colour by compartment, aspect ratio, volume or principal-axis orientation, cut the block into a thin virtual section and click a nucleus to read its values.</span>
+    <div class="go">Open Gaussian cloud viewer →</div></div>
+  </a>
+  <a class="card" href="demo/slices/?v=5">
+    <img src="demo/slices/blocks.png" alt="Original, nuclear-layer and two-layer isometric blocks">
+    <div class="body"><b>Slice viewer: Original / Two-layer Gaussian scene</b>
+    <span>57 virtual H&amp;E, nuclear-channel or eosin-channel slices through the block, side by side: the original image and the two-layer Gaussian scene (nuclear Gaussians + scene Gaussians + background). Play, scroll or use the arrow keys.</span>
+    <div class="go">Open slice viewer →</div></div>
+  </a>
+  <a class="card" href="demo/volume/?v=5">
+    <img src="figures/fig_four_representations.png" alt="Four representations of the same block">
+    <div class="body"><b>3D volume explorer</b>
+    <span>WebGL ray-marching of the two-channel volume reconstructed from the two-layer Gaussian scene, with the original volume for comparison. Rotate, zoom inside the tissue, open it with cut planes and switch between virtual H&amp;E and fluorescence rendering.</span>
+    <div class="go">Open volume explorer →</div></div>
+  </a>
+</div>
+<p class="tabnote">The Gaussian cloud viewer needs WebGL; the volume explorer needs WebGL 2 (3D textures); recent Chrome, Firefox, Edge and Safari all support it. The slice and ROI viewers need no WebGL.</p>
+</section>
+
+<section id="method">
+<h2>Method</h2>
+<figure>
+  <img src="figures/fig1_methods_comparison.png" alt="Comparison of nuclear representations: segmentation masks, point clouds and Gaussian Cloud Morphomics">
+  <figcaption><b>Figure 1.</b> Comparison of nuclear representations for nondestructive 3D histopathology. (A) Segmentation masks preserve nuclear boundaries but may retain PSF-induced shape biases. (B) Point clouds efficiently encode nuclear positions but discard explicit morphology. (C) Gaussian Cloud Morphomics represents each nucleus as an anisotropic 3D Gaussian encoding its location, estimated intrinsic morphology and intensity. The framework combines specimen-specific PSF estimation, mask-derived synthetic supervision, rendering-based learning and real-image self-training without manual nuclear annotations, enabling compact morphometric analysis and virtual H&amp;E rendering.</figcaption>
+</figure>
+<p>Each nucleus is written as a single anisotropic 3D Gaussian 𝒢<sub>i</sub> = (μ<sub>i</sub>, Σ<sub>i</sub>, a<sub>i</sub>): three scalars for the centre, six for the symmetric covariance (size, shape and orientation) and one for the amplitude. The observed image is modelled as the sum of these Gaussians blurred by the specimen-specific PSF covariance, Σ<sub>i</sub> + αP, so that the network can learn the intrinsic covariance Σ<sub>i</sub> while the rendering loss is compared with the blurred image. The PSF covariance P is estimated blindly from the directional autocorrelation of each biopsy, and training uses synthetic biopsies with mask-derived reference geometries, real-image self-training and a physics-aware rendering loss, with no manual nuclear annotations.</p>
+<figure>
+  <img src="figures/fig_gaussian_construction.png" alt="Nuclear Gaussian cloud construction: peaks, watershed instances, nuclear Gaussian, Gaussian cloud">
+  <figcaption><b>Figure 2.</b> Nuclear Gaussian cloud construction. Nuclear centres are detected from local peaks of the centre prediction map, followed by watershed-based instance separation. Nuclear covariance is estimated by combining network-predicted and instance-derived covariance estimates in the log-matrix domain. Each detected nucleus is represented by ten scalars encoding its centre, estimated morphology and amplitude.</figcaption>
+</figure>
+</section>
+
+<section id="results">
+<h2>Quantitative Results</h2>
+<h3>Table 1. Detection, shape recovery and efficiency on synthetic biopsies</h3>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Method</th><th>F1 ↑</th><th>Aspect (%) ↓</th><th>Orient. (°) ↓</th><th>Vol. ratio</th><th>Storage</th><th>s / tile</th></tr></thead>
+  <tbody>
+  <tr><td>Point cloud (DoG)</td><td>0.72 / 0.78</td><td>–</td><td>–</td><td>–</td><td>6 MB</td><td>0.05</td></tr>
+  <tr><td>Cellpose 3D</td><td>0.89 / 0.70</td><td>7.5 / 9.6</td><td>4.5 / 7.9</td><td>1.29 / 1.04</td><td>0.67 GB</td><td>20.1</td></tr>
+  <tr><td>RL + Cellpose</td><td>0.88 / 0.61</td><td>7.5 / 11.3</td><td>4.1 / 9.9</td><td>1.07 / 0.75</td><td>0.53 GB</td><td>14.6</td></tr>
+  <tr><td>Cellpose 2.0 fine-tuned<sup>†</sup></td><td>0.92 / 0.49</td><td>3.5 / 11.0</td><td>3.1 / 14.6</td><td>0.98 / 0.63</td><td>0.57 GB</td><td>18.9</td></tr>
+  <tr><td>StarDist-3D<sup>†</sup></td><td>0.87 / 0.62</td><td>19.0 / 19.3</td><td>10.4 / 14.4</td><td>1.26 / 1.35</td><td>0.63 GB</td><td>7.4</td></tr>
+  <tr class="ours"><td>Ours</td><td>0.94 / 0.90</td><td>3.4 / 6.7</td><td>2.5 / 5.1</td><td>1.04 / 0.99</td><td>23 MB</td><td>1.3</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="tabnote">Comparison of nuclear detection, shape recovery, and computational efficiency on synthetic biopsies. Reference nuclear covariances are derived from the second central moments of the mask-derived reference nuclei. Narrower nominal PSF group: FWHM ≤ 5.1 µm (4 biopsies, 16 tiles); broader group: 6.8–6.9 µm (2 biopsies, 8 tiles); each cell lists the narrower / broader group (↑ higher is better, ↓ lower is better, volume ratio closest to 1 is best). Storage: compressed output per biopsy; runtime: per 64×192×192-voxel tile. <sup>†</sup>Trained on the same synthetic biopsies as our method. Ours: single training seed; seed variability is reported in the paper appendix.</p>
+
+<h3>Table 2. Clinical information carried by each representation</h3>
+<div class="tablewrap">
+<table>
+  <thead><tr><th>Representation</th><th><em>n</em></th><th>Recurrence AUC</th><th>High-grade Gleason AUC</th></tr></thead>
+  <tbody>
+  <tr><td>Clinical (Gleason grade, age)</td><td>3</td><td>0.78</td><td>–</td></tr>
+  <tr><td>Gland structure (ITAS3D-style)</td><td>26 / 27</td><td>0.77</td><td>0.67</td></tr>
+  <tr><td>Points, 2D sections</td><td>10</td><td>0.76</td><td>0.45</td></tr>
+  <tr><td>Points, 3D</td><td>10</td><td>0.84</td><td>0.40</td></tr>
+  <tr class="sep ours"><td>Gaussian shape (ours)</td><td>10 / 7</td><td>0.80</td><td>0.75</td></tr>
+  <tr class="ours"><td>Points + Gaussian shape (ours)</td><td>20 / 17</td><td><u>0.86</u></td><td>0.68</td></tr>
+  <tr class="ours"><td>Gland + Gaussian shape (ours)</td><td>36 / 34</td><td>0.85</td><td><u>0.78</u></td></tr>
+  </tbody>
+</table>
+</div>
+<p class="tabnote">Information carried by each representation under the same evaluation protocol. Recurrence: 50 patients, cancer-enriched regions; high-grade Gleason (GG ≥ 3): 109 graded biopsies. <em>n</em> = number of features (recurrence / Gleason), the natural descriptor set of each representation (not matched in size); gland features follow ITAS3D (Xie et al., 2022). Patient-level bootstrap 95 % CIs: gland + Gaussian − gland +0.12 [0.02, 0.22] (recurrence); Gaussian − points 3D +0.37 [0.17, 0.56] (Gleason). Underlined: best per column.</p>
+
+<h3>Robustness to the PSF</h3>
+<figure>
+  <img src="figures/fig_psf_robustness.png" alt="Synthetic biopsies, fidelity and robustness of detection and shape error to the PSF width">
+  <figcaption><b>Figure 3.</b> (a–d) Real tile, synthetic biopsy, and comparison of mask-derived reference geometry (white) with estimated geometry (orange). (e) Synthetic-to-real statistical fidelity. (f) Per-tile aspect-ratio error versus nominal PSF width. (g, h) Detection F1 and aspect-ratio error across six training-excluded biopsies. Shaded regions indicate the nominal PSF range of the training specimens.</figcaption>
+</figure>
+<figure>
+  <img src="figures/fig_real_recovery.png" alt="Real-biopsy morphology estimation on c008_F and c021_B">
+  <figcaption><b>Figure 4.</b> Real-biopsy morphology estimation without independent intrinsic-shape ground truth. Rows: c008_F (narrower nominal PSF, 3.5 µm) and c021_B (broader nominal PSF, 6.8 µm). Each pair shows Cellpose 3D mask outlines (white), rendered ellipses Σ + αP (dashed), and estimated ellipses Σ (orange). Right: specimen-specific PSF and whole-tile median aspect ratios and principal-axis angles relative to the PSF axis (60° median expected for isotropically distributed axes). Under the broader PSF, estimated ellipses show reduced alignment with the PSF axis (7° to 44°), with a decrease in median aspect ratio from 2.74 to 2.08.</figcaption>
+</figure>
+<figure>
+  <img src="figures/fig_four_representations.png" alt="A real biopsy block in four representations">
+  <figcaption><b>Figure 5.</b> A real biopsy block (c008_F, 300 µm, 24,557 nuclei) in four representations: (a) point cloud (centres only), (b) principal-axis orientation as RGB, (c) nuclear layer rendered from the Gaussian cloud (one Gaussian per nucleus), (d) two-layer scene with the eosin layer as virtual H&amp;E. Re-rendering the cloud reproduces the nuclear channel at 29–31 dB PSNR.</figcaption>
+</figure>
+</section>
+
+<section id="numbers">
+<div class="note">
+<h3>What the numbers mean</h3>
+<p style="margin:0 0 6px">PSNR values in the paper and in the demo viewers are computed on different things. The paper's numbers are the reference; the viewer numbers describe the visualisation scene only.</p>
+<ul>
+  <li><b>Paper (final model).</b> Nuclear-channel re-rendering with the nuclear Gaussians plus the network's own predicted smooth background, evaluated per 64×192×192-voxel tile on biopsy c008_F (16 tiles): <b>mean 30.4 dB, range 26.7–33.2 dB</b>, reported as 29–31 dB in the Figure 5 caption. The <a href="demo/cloud3d/?v=5">Gaussian cloud 3D viewer</a> shows exactly this model output (24,557 nuclear Gaussians, w = 0.8).</li>
+  <li><b>Demo scene (slice and volume viewers).</b> The same block rendered as a two-layer scene: the nuclear Gaussians plus 180,706 free scene Gaussians and a background grid (a visualisation layer for cytoplasm, stroma and lumina) give 29.9 dB on the nuclear channel and 30.3 dB on the eosin channel over the whole block. These values are shown in the viewers for transparency and are not reported in the paper.</li>
+  <li><b>23 MB per biopsy</b> (Table 1) refers to the nuclear Gaussian cloud only, i.e. ten scalars per nucleus. The scene Gaussians are not part of this figure, and no morphological measurement is derived from them.</li>
+</ul>
+</div>
+</section>
+
+<section id="dataset">
+<h2>Dataset and Citation</h2>
+<h3>Dataset</h3>
+<p>All images are from the public TCIA collection <a href="https://www.cancerimagingarchive.net/collection/pca_bx_3dpathology/"><em>PCa_Bx_3Dpathology</em></a> (open-top light-sheet microscopy of prostate biopsies, 118 cancer-containing biopsies from 50 patients; TO-PRO-3 nuclear and eosin channels), released under the <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> licence. Please cite the original study when using these data:</p>
+<p class="tabnote">Xie W., Reder N. P., Koyuncu C., Leo P., Hawley S., Huang H., Mao C., Postupna N., Kang S., Serafin R., et al. Prostate cancer risk stratification via nondestructive 3D pathology with deep learning-assisted gland analysis. <em>Cancer Research</em> 82(2):334–345, 2022.</p>
+<p>The derived images on this page and in the demos (block renderings, virtual sections, Gaussian clouds) are from biopsy c008_F and are likewise shared under CC BY 4.0. Code is released under the MIT licence.</p>
+
+<h3 id="paper-link">Paper</h3>
+<p>Gaussian Cloud Morphomics: Physics-Aware Nuclear Shape Recovery for Nondestructive 3D Histopathology. <em>Medical Imaging with Deep Learning (MIDL)</em>, 2027. <a href="https://openreview.net/">[PDF – link to be added]</a></p>
+<h3>BibTeX</h3>
+<pre><code>@misc{hong2027gaussiancloud,
+  title     = {Gaussian Cloud Morphomics: Physics-Aware Nuclear Shape Recovery
+               for Nondestructive 3D Histopathology},
+  author    = {Hong, Sung man and Ahn, Sangjeong},
+  year      = {2027},
+  howpublished = {Submitted to Medical Imaging with Deep Learning (MIDL) 2027, under review},
+  note      = {Project page: https://sungmanhong.github.io/Gaussian-Cloud-Morphomics-in-3D-Pathology/}
+}</code></pre>
+</section>
+
+<footer>
+  Gaussian Cloud Morphomics · Korea University College of Medicine &amp; Korea University Anam Hospital · Data: TCIA PCa_Bx_3Dpathology (CC BY 4.0) · Code: MIT
+</footer>
+
+</div>
+</body>
+</html>

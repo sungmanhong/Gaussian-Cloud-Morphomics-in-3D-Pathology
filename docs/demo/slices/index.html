@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Two-Layer Gaussian Scene — slice viewer</title>
+<style>body{margin:0;font-family:system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{--bg:#f7f5f8;--fg:#241c2b;--mut:#6f6579;--line:#ddd5e2;--card:#ffffff;--acc:#8a3fa8;--acc2:#2d8f85;--pink:#d94c8a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16121a;--fg:#ece6f0;--mut:#a79db1;--line:#352c3c;--card:#211b27;--acc:#c48ae0;--acc2:#5fc9bc;--pink:#f08ab6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16121a;--fg:#ece6f0;--mut:#a79db1;--line:#352c3c;--card:#211b27;--acc:#c48ae0;--acc2:#5fc9bc;--pink:#f08ab6;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:"IBM Plex Sans",system-ui,sans-serif;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-block:24px 48px;padding-inline:16px}
+.back{display:inline-block;font-size:.85rem;color:var(--acc);text-decoration:none;margin-bottom:10px}
+.back:hover{text-decoration:underline}
+h1{font-size:1.45rem;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mut);font-size:.92rem;margin:0 0 18px;max-width:70ch}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:150px}
+.stat b{display:block;font-size:1.35rem;font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+.stat span{font-size:.78rem;color:var(--mut);letter-spacing:.03em;text-transform:uppercase}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 14px;font-size:.9rem}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--card);color:var(--fg);padding:6px 12px;cursor:pointer;font:inherit}
+.seg button.on{background:var(--acc);color:#fff}
+button.play{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit}
+input[type=range]{width:min(420px,100%);accent-color:var(--acc)}
+.zlab{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media (max-width:720px){.grid{grid-template-columns:1fr}}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+.pane h3{margin:0;padding:9px 12px;font-size:.92rem;font-weight:600;border-bottom:1px solid var(--line)}
+.pane h3 small{display:block;font-weight:400;color:var(--mut);font-size:.78rem}
+.pane canvas{display:block;width:100%;height:auto;background:#000}
+.note{margin:22px 0 0;font-size:.9rem;color:var(--mut);max-width:78ch;line-height:1.55}
+.blk{margin-top:26px}.blk img{width:100%;max-width:100%;border:1px solid var(--line);border-radius:12px;background:#fff}
+.blk h2{font-size:1.05rem;margin:0 0 8px}
+.k{color:var(--acc);font-weight:600}.k2{color:var(--acc2);font-weight:600}
+</style></head><body>
+<div class="wrap">
+<a class="back" href="../../?v=5">&larr; Project page</a>
+<h1>Two-Layer Gaussian Scene — c008_F, 300 µm block <span style="font-size:.8rem;color:var(--acc2);font-weight:500">v2b · 2026-11-28</span></h1>
+<p class="sub">Layer ① <span class="k">nuclear Gaussians</span> (one nucleus = one Gaussian, 3D HoVer v2, only the amplitudes are fitted) + layer ② <span class="k2">scene Gaussians</span> (180,706 free 3DGS-style Gaussians, full-resolution multi-grid, split/prune) + a coarse background grid. Scroll through z and compare with the original on the left.</p>
+<div class="stats" id="stats"></div>
+<div class="ctl">
+  <div class="seg" id="chan"><button data-c="he" class="on">Virtual H&amp;E</button><button data-c="nuc">Nuclear channel</button><button data-c="eos">Eosin channel</button></div>
+  <button class="play" id="play">▶ Play</button>
+  <input type="range" id="z" min="0" value="0"><span class="zlab" id="zlab"></span>
+</div>
+<div class="grid">
+  <div class="pane"><h3>Original <small>TO-PRO-3 + eosin channels</small></h3><canvas id="c0"></canvas></div>
+  <div class="pane"><h3>Two-layer Gaussian scene <small>nuclear Gaussians + scene Gaussians + background</small></h3><canvas id="c1"></canvas></div>
+</div>
+<p class="note" id="note"></p>
+<div class="blk"><h2>Isometric block (12-voxel surface average): original fluorescence vs two-layer virtual H&amp;E</h2><img src="blocks.png?v2" alt="Isometric blocks: original fluorescence (before virtual H&E) and two-layer Gaussian scene (virtual H&E)"></div>
+</div>
+<script>
+(async()=>{
+const V='v2b';const meta=await (await fetch('meta.json?'+V)).json();
+const cols=['orig','two'],cvs=[0,1].map(i=>document.getElementById('c'+i));
+const H=meta.h,W=meta.w,N=meta.n;let chan='he',zi=Math.floor(N/2),imgs={},timer=null;
+cvs.forEach(c=>{c.width=W;c.height=H});
+const st=document.getElementById('stats'),p=meta.psnr;
+st.innerHTML=[['Paper · final model, nuclear Gaussians + predicted background, per tile','29–31 dB'],['Demo scene · nuclear + scene layers',p.nuc_two.toFixed(1)+' dB'],['Demo scene · eosin, scene layer',p.eos_two.toFixed(1)+' dB'],['Nuclear Gaussians',p.n_nuc.toLocaleString()],['Scene Gaussians',p.M.toLocaleString()]].map(([k,v])=>`<div class="stat"><b>${v}</b><span>${k}</span></div>`).join('');
+document.getElementById('note').textContent=`Block starting at z = ${(meta.z0*meta.vox/1000).toFixed(2)} mm: ${(H*meta.vox).toFixed(0)} µm (y) × ${(W*meta.vox).toFixed(0)} µm (x) × ${(N*6*meta.vox).toFixed(0)} µm (z), slice spacing ${(6*meta.vox).toFixed(1)} µm.`;
+function load(ch){if(imgs[ch])return imgs[ch];imgs[ch]=cols.map(c=>new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.src=`${c}_${ch}.jpg?${V}`}));return imgs[ch]}
+async function draw(){const ims=await Promise.all(load(chan));ims.forEach((im,i)=>cvs[i].getContext('2d').drawImage(im,0,zi*H,W,H,0,0,W,H));
+ document.getElementById('zlab').textContent=`z = ${(meta.z0*meta.vox/1000+meta.zs[zi]*meta.vox/1000).toFixed(3)} mm  (${zi+1}/${N})`}
+const zr=document.getElementById('z');zr.max=N-1;zr.value=zi;zr.oninput=()=>{zi=+zr.value;draw()};
+document.querySelectorAll('#chan button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#chan button').forEach(x=>x.classList.remove('on'));b.classList.add('on');chan=b.dataset.c;draw()});
+const pb=document.getElementById('play');pb.onclick=()=>{if(timer){clearInterval(timer);timer=null;pb.textContent='▶ Play';return}pb.textContent='❚❚ Pause';timer=setInterval(()=>{zi=(zi+1)%N;zr.value=zi;draw()},140)};
+let wheelAcc=0;document.querySelector('.grid').addEventListener('wheel',e=>{e.preventDefault();wheelAcc+=e.deltaY;if(Math.abs(wheelAcc)>40){zi=Math.min(N-1,Math.max(0,zi+Math.sign(wheelAcc)));wheelAcc=0;zr.value=zi;draw()}},{passive:false});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){zi=Math.min(N-1,zi+1)}else if(e.key==='ArrowDown'||e.key==='ArrowLeft'){zi=Math.max(0,zi-1)}else return;zr.value=zi;draw()});
+draw();load('eos');
+})();
+</script>
+</body></html>
