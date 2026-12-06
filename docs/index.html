@@ -148,9 +148,19 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);font:.8
   <figcaption><b>Figure 1.</b> Comparison of nuclear representations for nondestructive 3D histopathology. (A) Segmentation masks preserve nuclear boundaries but may retain PSF-induced shape biases. (B) Point clouds efficiently encode nuclear positions but discard explicit morphology. (C) Gaussian Cloud Morphomics represents each nucleus as an anisotropic 3D Gaussian encoding its location, estimated intrinsic morphology and intensity. The framework combines specimen-specific PSF estimation, mask-derived synthetic supervision, rendering-based learning and real-image self-training without manual nuclear annotations, enabling compact morphometric analysis and virtual H&amp;E rendering.</figcaption>
 </figure>
 <p>Each nucleus is written as a single anisotropic 3D Gaussian 𝒢<sub>i</sub> = (μ<sub>i</sub>, Σ<sub>i</sub>, a<sub>i</sub>): three scalars for the centre, six for the symmetric covariance (size, shape and orientation) and one for the amplitude. The observed image is modelled as the sum of these Gaussians blurred by the effective PSF covariance αP (the nominal, specimen-specific PSF covariance P scaled by α), Σ<sub>i</sub> + αP, so that the network can learn the intrinsic covariance Σ<sub>i</sub> while the rendering loss is compared with the blurred image. The PSF covariance P is estimated blindly from the directional autocorrelation of each biopsy, and training uses synthetic biopsies with mask-derived reference geometries, real-image self-training and a physics-aware rendering loss, with no manual nuclear annotations.</p>
+
+<h3>Pipeline: preprocessing → 3D HoVer U-Net → Gaussian cloud</h3>
 <figure>
-  <img src="figures/fig_gaussian_construction.png" alt="Nuclear Gaussian cloud construction: peaks, watershed instances, nuclear Gaussian, Gaussian cloud">
-  <figcaption><b>Figure 2.</b> Nuclear Gaussian cloud construction. Nuclear centres are detected from local peaks of the centre prediction map, followed by watershed-based instance separation. Nuclear covariance is estimated by combining network-predicted and instance-derived covariance estimates in the log-matrix domain. Each detected nucleus is represented by ten scalars encoding its centre, estimated morphology and amplitude.</figcaption>
+  <img src="figures/fig_step1_preprocessing.png" alt="Step 1: image preprocessing and PSF conditioning into an eight-channel input">
+  <figcaption><b>Figure 2. Step 1 — Image preprocessing.</b> Image preprocessing and specimen-specific PSF conditioning. An eight-channel input is constructed by concatenating the locally normalised image, a biopsy-normalised raw-intensity channel, and six spatially constant channels encoding the effective PSF covariance in the log-matrix domain.</figcaption>
+</figure>
+<figure>
+  <img src="figures/fig_step2_network.png" alt="Step 2: multi-head 3D HoVer U-Net with six prediction heads">
+  <figcaption><b>Figure 3. Step 2 — Multi-head 3D HoVer U-Net.</b> A shared 3D U-Net backbone processes the eight-channel input and produces six voxel-wise prediction heads: centre (1 channel), nuclear probability (1), directional distances (3), log covariance (6), amplitude (1), and background (1). These outputs support nuclear instance separation, covariance-based morphology estimation and physics-aware image rendering.</figcaption>
+</figure>
+<figure>
+  <img src="figures/fig_gaussian_construction.png" alt="Step 3: nuclear Gaussian cloud construction from peaks, watershed instances and fused covariances">
+  <figcaption><b>Figure 4. Step 3 — Gaussian cloud construction.</b> Nuclear Gaussian cloud construction. Nuclear centres are detected from local peaks of the centre prediction map, followed by watershed-based instance separation. Nuclear covariance is estimated by combining network-predicted and instance-derived covariance estimates in the log-matrix domain. Each detected nucleus is represented by ten scalars encoding its centre, estimated morphology and amplitude.</figcaption>
 </figure>
 </section>
 
@@ -193,15 +203,15 @@ footer{margin-top:48px;padding-top:14px;border-top:1px solid var(--line);font:.8
 <h3>Robustness to the PSF</h3>
 <figure>
   <img src="figures/fig_psf_robustness.png" alt="Synthetic biopsies, fidelity and robustness of detection and shape error to the PSF width">
-  <figcaption><b>Figure 3.</b> (a–d) Real tile, synthetic biopsy, and comparison of mask-derived reference geometry (white) with estimated geometry (orange). (e) Synthetic-to-real statistical fidelity. (f) Per-tile aspect-ratio error versus nominal PSF width. (g, h) Detection F1 and aspect-ratio error across six training-excluded biopsies. Shaded regions indicate the nominal PSF range of the training specimens.</figcaption>
+  <figcaption><b>Figure 5.</b> (a–d) Real tile, synthetic biopsy, and comparison of mask-derived reference geometry (white) with estimated geometry (orange). (e) Synthetic-to-real statistical fidelity. (f) Per-tile aspect-ratio error versus nominal PSF width. (g, h) Detection F1 and aspect-ratio error across six training-excluded biopsies. Shaded regions indicate the nominal PSF range of the training specimens.</figcaption>
 </figure>
 <figure>
   <img src="figures/fig_real_recovery.png" alt="Real-biopsy morphology estimation on c008_F and c021_B">
-  <figcaption><b>Figure 4.</b> Real-biopsy morphology estimation without independent intrinsic-shape ground truth. Rows: c008_F (narrower nominal PSF, 3.5 µm) and c021_B (broader nominal PSF, 6.8 µm). Each pair shows Cellpose 3D mask outlines (white), rendered ellipses Σ + αP (dashed), and estimated ellipses Σ (orange). Right: specimen-specific PSF and whole-tile median aspect ratios and principal-axis angles relative to the PSF axis (60° median expected for isotropically distributed axes). Under the broader PSF, estimated ellipses show reduced alignment with the PSF axis (7° to 44°), with a decrease in median aspect ratio from 2.74 to 2.08.</figcaption>
+  <figcaption><b>Figure 6.</b> Real-biopsy morphology estimation without independent intrinsic-shape ground truth. Rows: c008_F (narrower nominal PSF, 3.5 µm) and c021_B (broader nominal PSF, 6.8 µm). Each pair shows Cellpose 3D mask outlines (white), rendered ellipses Σ + αP (dashed), and estimated ellipses Σ (orange). Right: specimen-specific PSF and whole-tile median aspect ratios and principal-axis angles relative to the PSF axis (60° median expected for isotropically distributed axes). Under the broader PSF, estimated ellipses show reduced alignment with the PSF axis (7° to 44°), with a decrease in median aspect ratio from 2.74 to 2.08.</figcaption>
 </figure>
 <figure>
   <img src="figures/fig_four_representations.png" alt="A real biopsy block in four representations">
-  <figcaption><b>Figure 5.</b> A real biopsy block (c008_F, 300 µm, 24,557 nuclei) in four representations: (a) point cloud (centres only), (b) principal-axis orientation as RGB, (c) nuclear layer rendered from the Gaussian cloud (one Gaussian per nucleus), (d) two-layer scene with the eosin layer as virtual H&amp;E. Re-rendering the nuclear Gaussians with the network-predicted background reproduces the nuclear channel at 29–31 dB PSNR (per 64×192×192-voxel tile, 16 tiles of this biopsy, mean 30.4 dB); the virtual H&amp;E in (d) is a visualisation layer and is not used for any measurement.</figcaption>
+  <figcaption><b>Figure 7.</b> A real biopsy block (c008_F, 300 µm, 24,557 nuclei) in four representations: (a) point cloud (centres only), (b) principal-axis orientation as RGB, (c) nuclear layer rendered from the Gaussian cloud (one Gaussian per nucleus), (d) two-layer scene with the eosin layer as virtual H&amp;E. Re-rendering the nuclear Gaussians with the network-predicted background reproduces the nuclear channel at 29–31 dB PSNR (per 64×192×192-voxel tile, 16 tiles of this biopsy, mean 30.4 dB); the virtual H&amp;E in (d) is a visualisation layer and is not used for any measurement.</figcaption>
 </figure>
 </section>
 
